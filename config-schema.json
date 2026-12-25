@@ -156,6 +156,7 @@
                     "type": "boolean"
                 },
                 "allowLearnCW": {
+                    "description": "Learn notes with a content warning, including empty labels and warnings on quoted notes or reply targets.",
                     "type": "boolean"
                 },
                 "allowLearnVisFollowers": {

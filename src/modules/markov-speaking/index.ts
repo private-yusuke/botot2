@@ -1,12 +1,22 @@
 import IModule from "../../module";
 import MessageLike from "../../message-like";
-import { User, generateUserId, isOp, isBlocked, api } from "../../misskey";
+import { Note, generateUserId, isOp, isBlocked, api } from "../../misskey";
 import { IDatabase } from "./database";
 import createDatabase from "./databases";
 import config from "../../config";
 import * as moment from "moment";
 import WordFilter from "./word-filter";
 const MarkovJa = require("markov-ja");
+
+function hasContentWarning(note: Note | null | undefined): boolean {
+  // Misskey also hides content when the warning label is an empty string.
+  return (
+    note != null &&
+    (note.cw != null ||
+      hasContentWarning(note.renote) ||
+      hasContentWarning(note.reply))
+  );
+}
 
 export default class MarkovSpeakingModule implements IModule {
   public readonly priority = 1;
@@ -30,8 +40,8 @@ export default class MarkovSpeakingModule implements IModule {
       return Math.floor(Math.random() * Math.floor(max));
     }
     if (config.sentenceLengthRange) {
-      let l = config.sentenceLengthRange.start;
-      let r = config.sentenceLengthRange.end;
+      const l = config.sentenceLengthRange.start;
+      const r = config.sentenceLengthRange.end;
       return getRandomInt(r - l + 1) + l;
     } else return 1;
   }
@@ -44,7 +54,7 @@ export default class MarkovSpeakingModule implements IModule {
     this.filter.init();
 
     if (config.intervalPost) {
-      let duration = moment
+      const duration = moment
         .duration(
           config.intervalPostDuration.value,
           config.intervalPostDuration.unit
@@ -58,7 +68,7 @@ export default class MarkovSpeakingModule implements IModule {
       setInterval(async () => {
         let text = "";
         text += this.markov.generate(this.sentenceLength).join("\n");
-        let res = await api("notes/create", {
+        const res = await api("notes/create", {
           text: text,
           visibility: config.visibility,
         });
@@ -74,29 +84,27 @@ export default class MarkovSpeakingModule implements IModule {
     }
   }
 
-  public learn(sender: User, message: string) {
-    // if "allowLearn" is specified as "false"...
-    // (backward compatibility)
-    if (config.markovSpeaking.allowLearn == false) return;
-    if (!isBlocked(sender) && message) {
-      this.markov.learn(
-        message.replace(/@[A-Za-z0-9_]+(?:@[A-Za-z0-9\.\-]+[A-Za-z0-9])?/g, "")
-      );
-    }
+  private learn(note: Note) {
+    const { allowLearn, allowLearnCW, allowLearnVisFollowers } =
+      config.markovSpeaking;
+    if (
+      !note.text ||
+      allowLearn === false ||
+      isBlocked(note.user) ||
+      (allowLearnCW !== true && hasContentWarning(note)) ||
+      (!allowLearnVisFollowers && note.visibility === "followers")
+    )
+      return;
+
+    this.markov.learn(
+      note.text.replace(/@[A-Za-z0-9_]+(?:@[A-Za-z0-9.-]+[A-Za-z0-9])?/g, "")
+    );
   }
 
-  public onNote(note: any) {
+  public onNote(note: Note) {
     this.database.updateSave();
-    let bad = this.filter.isBad(note.text);
-    if (
-      !bad &&
-      !(!config.markovSpeaking.allowLearnCW && note.cw) &&
-      !(
-        !config.markovSpeaking.allowLearnVisFollowers &&
-        note.visibility === "followers"
-      )
-    )
-      this.learn(note.user, note.text);
+    const bad = this.filter.isBad(note.text ?? "");
+    if (!bad) this.learn(note);
     console.log(
       `${isBlocked(note.user) ? "><" : ""}${bad ? "B* " : ""}|${
         note.user.name
@@ -132,17 +140,19 @@ export default class MarkovSpeakingModule implements IModule {
     } else return false;
   }
   public onMention(msg: MessageLike): boolean {
-    if (msg.text) this.learn(msg.user, msg.text);
-    if (msg.isMessage)
+    // Timeline mentions and replies already go through onNote, including its filter.
+    if (msg.isMessage) {
+      this.learn(msg.source);
       console.log(
         `${isBlocked(msg.user) ? "><" : ""}*${msg.user.name}(@${generateUserId(
           msg.user
         )}): ${msg.text}`
       );
+    }
     let speech: string;
     try {
       speech = this.markov.generate(this.sentenceLength).join("\n");
-    } catch (e) {
+    } catch {
       speech = "...";
     }
     if (speech.trim() == "") speech = "...";
@@ -156,7 +166,7 @@ export default class MarkovSpeakingModule implements IModule {
     return true;
   }
   public info(): string {
-    let res: string = `Database: ${
+    const res: string = `Database: ${
       config.database.type
     }, ${this.database.size()} / ${config.database.maxSize} (${
       (this.database.size() / config.database.maxSize) * 100

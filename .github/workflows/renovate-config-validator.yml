@@ -6,21 +6,22 @@ on:
       - master
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   renovate-config-validator:
-
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
-
-      - uses: actions/setup-node@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
           cache: 'npm'
 
-      - name: Install Renovate CLI
-        run: npm install -g renovate
-
       - name: Validate renovate.json
-        run: renovate-config-validator
+        run: npm exec --yes --package=renovate@45.51.3 -- renovate-config-validator --strict

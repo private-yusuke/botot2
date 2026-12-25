@@ -14,27 +14,27 @@ export default class WordFilter {
   private async fetchDict() {
     let dictReq;
     let filterXML;
-    let badWords: string[] = [];
-    let okWords: string[] = [];
+    const badWords: string[] = [];
+    const okWords: string[] = [];
 
     if (this.filterURL) {
       console.info(`Fetching abusive word list from ${this.filterURL}`);
       dictReq = await fetch(this.filterURL);
 
-      let dictStr = await dictReq.text();
+      const dictStr = await dictReq.text();
       filterXML = await XML.parseStringPromise(dictStr);
 
-      for (let i of filterXML.housouKinshiYougoList.dirtyWord) {
+      for (const i of filterXML.housouKinshiYougoList.dirtyWord) {
         badWords.push(i.word[0]._);
         badWords.push(i.word[0].$.reading);
       }
     }
 
-    for (let filePath of config.markovSpeaking.wordFilterFiles) {
+    for (const filePath of config.markovSpeaking.wordFilterFiles) {
       console.info(`Loading filtered word list from ${filePath}`);
       const fileContent = fs.readFileSync(filePath, "utf-8");
       for (let word of fileContent.split("\n")) {
-        let m = word.match("//");
+        const m = word.match("//");
         if (m) {
           /*
            * "abra // cadabra" => "abra"
@@ -83,7 +83,7 @@ export default class WordFilter {
       // str: "ab cba" => true
 
       let ok: boolean = false;
-      for (let okword of this.okwordDict) {
+      for (const okword of this.okwordDict) {
         if (str.length - k < okword.length) break;
         if (str.slice(k, k + okword.length) == okword) {
           k += okword.length;
@@ -93,7 +93,7 @@ export default class WordFilter {
       }
       if (ok) continue;
 
-      for (let ngword of this.ngwordDict) {
+      for (const ngword of this.ngwordDict) {
         if (str.length - k < ngword.length) break;
         if (str.slice(k, k + ngword.length) == ngword) {
           if (config.markovSpeaking.wordFilterLog) console.log(`*B: ${ngword}`);

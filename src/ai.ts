@@ -29,7 +29,7 @@ export default class Ai {
   }
 
   private init() {
-    for (let m of this.moduleCandidates()) {
+    for (const m of this.moduleCandidates()) {
       try {
         m.install();
         this.loadedModules.push(m);
@@ -96,7 +96,7 @@ export default class Ai {
       console.log("WebSocket closed");
     });
     this.connection.addEventListener("message", (message) => {
-      let msg: any = undefined;
+      let msg: any;
       try {
         msg = JSON.parse(message.data);
       } catch {
@@ -151,8 +151,8 @@ export default class Ai {
     const body = msg.body;
     if (body.userId == this.account.id) return;
     const reply = body.reply || { userId: "none" };
-    let text = body.text || "";
-    let reg = text.match(/^@(.+?)\s/);
+    const text = body.text || "";
+    const reg = text.match(/^@(.+?)\s/);
     if (
       reply.userId == this.account.id ||
       text == `@${this.account.username}@${this.account.host}` ||
@@ -192,17 +192,17 @@ export default class Ai {
     if (msg.user.isBot || msg.user.id == this.account.id || !msg.text) return;
     await delay(config.delay);
     // If the mention /some arg1 arg2 ..."
-    let regex = new RegExp(`(?:@${this.account.username}\\s)?\\/(.+)?`, "i");
-    let r = msg.text.match(regex);
+    const regex = new RegExp(`(?:@${this.account.username}\\s)?\\/(.+)?`, "i");
+    const r = msg.text.match(regex);
     if (r != null && r[1] != null) {
       console.log(
         `!${msg.user.name}(@${generateUserId(msg.user)}): ${msg.text}`
       );
-      let funcs = this.loadedModules.filter(assertProperty("onCommand"));
+      const funcs = this.loadedModules.filter(assertProperty("onCommand"));
       let done = false;
       for (let i = 0; i < funcs.length; i++) {
         if (done) break;
-        let res = await funcs[i].onCommand(msg, r[1].split(" "));
+        const res = await funcs[i].onCommand(msg, r[1].split(" "));
         if (res === true || typeof res === "object") done = true;
       }
       if (!done) msg.reply("command not found");

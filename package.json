@@ -5,48 +5,55 @@
 	"main": "index.js",
 	"scripts": {
 		"start": "node ./built",
-		"schema": "typescript-json-schema ./src/config.ts Config -o config-schema.json",
+		"schema": "typescript-json-schema ./tsconfig.json Config --include ./src/config.ts -o config-schema.json",
 		"build": "tsc && node meta.js",
 		"lint": "eslint .",
 		"lint:prettier": "prettier --check '**/*.{js,ts}'",
-		"fix": "npm run fix:eslint; npm run fix:prettier",
+		"fix": "npm run fix:eslint && npm run fix:prettier",
 		"fix:eslint": "eslint --fix .",
 		"fix:prettier": "prettier --write '**/*.{js,ts}'",
-		"test": "tsc"
+		"test": "npm run build && node --test test/*.test.js"
 	},
 	"author": "",
 	"license": "MIT",
 	"devDependencies": {
-		"@types/node": "20.19.43",
+		"@eslint/js": "10.0.1",
+		"@types/node": "26.6.12",
 		"@types/ws": "8.18.2",
 		"@types/xml2js": "0.4.14",
-		"eslint": "8.57.1",
-		"eslint-config-prettier": "9.1.2",
-		"eslint-config-standard": "17.1.0",
-		"eslint-plugin-import": "2.32.0",
-		"eslint-plugin-node": "11.1.0",
-		"eslint-plugin-promise": "6.6.0",
-		"eslint-plugin-standard": "5.0.0",
-		"prettier": "2.8.8",
-		"tslib": "2.8.1",
-		"typescript-json-schema": "0.55.0"
+		"eslint": "10.17.0",
+		"eslint-config-prettier": "10.2.0",
+		"eslint-plugin-n": "18.6.0",
+		"eslint-plugin-promise": "7.3.0",
+		"prettier": "3.10.3",
+		"tslib": "2.9.1",
+		"typescript": "5.9.3",
+		"typescript-eslint": "8.77.0",
+		"typescript-json-schema": "0.68.0"
 	},
 	"dependencies": {
+		"@mathjax/mathjax-mhchem-font-extension": "^4.1.3",
+		"@resvg/resvg-js": "^2.6.2",
 		"asciimath-to-latex": "^0.5.0",
 		"graphviz": "0.0.9",
 		"markov-ja": "^1.0.10",
-		"mathjax-node": "^2.1.1",
-		"moment": "^2.29.2",
+		"mathjax": "^4.1.3",
+		"moment": "^2.31.0",
 		"node-cabocha": "0.0.5",
 		"reconnecting-websocket": "^4.2.0",
-		"request-promise-native": "^1.0.8",
-		"svg2png": "^4.1.1",
 		"timeout-as-promise": "^1.0.0",
-		"typescript": "^5.0.0",
-		"ws": "^8.0.0",
+		"ws": "^8.23.4",
 		"xml2js": "^0.6.0"
 	},
 	"engines": {
-		"node": ">=18.0.0"
+		"node": "^22.18.0 || >=24.0.0"
+	},
+	"prettier": {
+		"trailingComma": "es5"
+	},
+	"overrides": {
+		"typescript-json-schema@0.68.0": {
+			"glob": "^14.0.9"
+		}
 	}
 }

@@ -22,8 +22,8 @@ export default class EmojiListModule implements IModule {
 
   public async onCommand(msg: MessageLike, cmd: string[]): Promise<boolean> {
     if (cmd[0] == "emoji") {
-      let emojiTexts = this.meta.emojis.map((i) => `:${i.name}:`);
-      let maxNoteTextLength = this.meta.maxNoteTextLength;
+      const emojiTexts = this.meta.emojis.map((i) => `:${i.name}:`);
+      const maxNoteTextLength = this.meta.maxNoteTextLength;
 
       let k = 0;
       while (k < emojiTexts.length) {

@@ -19,7 +19,7 @@ export default class FlexibleDataBase implements IDatabase {
   load() {
     try {
       this.markov.loadDatabase(fs.readFileSync(config.database.path), "utf-8");
-    } catch (e) {
+    } catch {
       this.markov.loadDatabase("{}");
     }
   }

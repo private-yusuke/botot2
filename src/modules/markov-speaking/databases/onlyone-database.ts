@@ -36,12 +36,12 @@ export default class OnlyOneDatabase implements IDatabase {
           text: `【Information】\n\`\`\`\nデータベースが所定の大きさ(${config.database.maxSize}bytes)以上になったので、データベースが初期化されました。\nmax = ${config.database.maxSize} <= size = ${size}\n\`\`\``,
           visibility: config.visibility,
         });
-        console.log(await res.json());
+        await res.body?.cancel();
+        console.log(`Database rotation notification (HTTP ${res.status})`);
         fs.renameSync(
           config.database.path,
           `${config.database.path}-${moment().unix()}.json`
         );
-        // this.markov.loadDatabase("{}")
         const oldTriplets: { [key: string]: number } = JSON.parse(
           this.markov.exportDatabase()
         );
@@ -51,15 +51,19 @@ export default class OnlyOneDatabase implements IDatabase {
           const newValue = Math.floor(value * config.database.attenuationRate);
           if (newValue > 0) newTriplets[key] = newValue;
         }
-        console.debug(JSON.stringify(newTriplets));
         this.markov.loadDatabase(JSON.stringify(newTriplets));
       }
     }
   }
+  private saveInBackground() {
+    this.save().catch(() =>
+      console.error("Failed to save or rotate Markov database")
+    );
+  }
   updateSave() {
     this.unsavedPostCount++;
     if (this.unsavedPostCount >= config.database.saveFrequency) {
-      this.save();
+      this.saveInBackground();
       this.unsavedPostCount = 0;
     }
   }
@@ -79,6 +83,6 @@ export default class OnlyOneDatabase implements IDatabase {
     return fs.statSync(config.database.path).size;
   }
   onInterrupted() {
-    this.save();
+    this.saveInBackground();
   }
 }

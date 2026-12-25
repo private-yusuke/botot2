@@ -2,7 +2,7 @@ import config from "./config";
 import IModule from "./module";
 import Modulez from "./modules";
 import * as WebSocket from "ws";
-import { User, Reaction, generateUserId, api } from "./misskey";
+import { User, Reaction, api } from "./misskey";
 import * as moment from "moment";
 const ReconnectingWebSocket = require("reconnecting-websocket");
 import MessageLike from "./message-like";
@@ -33,9 +33,8 @@ export default class Ai {
       try {
         m.install();
         this.loadedModules.push(m);
-      } catch (e) {
-        console.error(`An error has occured while loading module "${m.name}"`);
-        console.error(e);
+      } catch {
+        console.error(`Failed to load module "${m.name}"`);
       }
     }
     console.info("loaded modules:");
@@ -66,9 +65,8 @@ export default class Ai {
       }
     );
 
-    this.connection.addEventListener("error", (e) => {
+    this.connection.addEventListener("error", () => {
       console.error("WebSocket Error");
-      console.error(e);
     });
     this.connection.addEventListener("open", async () => {
       console.log("WebSocket opened");
@@ -95,7 +93,7 @@ export default class Ai {
       if (this.isInterrupted) this.connection.close();
       console.log("WebSocket closed");
     });
-    this.connection.addEventListener("message", (message) => {
+    this.connection.addEventListener("message", async (message) => {
       let msg: any;
       try {
         msg = JSON.parse(message.data);
@@ -105,8 +103,13 @@ export default class Ai {
         }
         return;
       }
-      if (process.env.DEBUG) console.log(msg);
-      this.onData(msg);
+      // Events and errors can contain complete notes, embedded notes and DMs.
+      if (process.env.DEBUG) console.debug("Received WebSocket event");
+      try {
+        await this.onData(msg);
+      } catch {
+        console.error("Failed to process WebSocket event");
+      }
     });
     function generateData(id: string, channel: string) {
       return {
@@ -119,20 +122,19 @@ export default class Ai {
     }
   }
 
-  private onData(msg: any) {
-    // console.log(`${msg.body.type} from ${msg.body.id}`)
+  private async onData(msg: any) {
     switch (msg.type) {
       case "channel":
         switch (msg.body.id) {
           case "timeline":
-            this.onNote(msg.body);
+            await this.onNote(msg.body);
             break;
           case "message":
             if (
               msg.body.type == "message" &&
               msg.body.userId != this.account.id
             )
-              this.onMessage(msg.body.body);
+              await this.onMessage(msg.body.body);
             break;
           case "main":
             if (msg.body.type == "followed" && msg.body.id != this.account.id)
@@ -153,6 +155,7 @@ export default class Ai {
     const reply = body.reply || { userId: "none" };
     const text = body.text || "";
     const reg = text.match(/^@(.+?)\s/);
+    let mention: Promise<void> | undefined;
     if (
       reply.userId == this.account.id ||
       text == `@${this.account.username}@${this.account.host}` ||
@@ -165,20 +168,25 @@ export default class Ai {
             reg[1] == this.account.username &&
             text.startsWith(`@${this.account.username}`))))
     ) {
-      this.onMention(new MessageLike(body, false));
+      mention = this.onMention(new MessageLike(body, false));
     }
-    if (body.user.isBot) return;
+    if (body.user.isBot) return mention;
 
     this.loadedModules.filter(assertProperty("onNote")).forEach((m) => {
-      return m.onNote(body);
+      try {
+        m.onNote(body);
+      } catch {
+        console.error(`Failed to process timeline note in "${m.name}"`);
+      }
     });
+    return mention;
   }
 
   private async onMention(msg: MessageLike) {
     if (msg.isMessage) {
       api("messaging/messages/read", {
         messageId: msg.id,
-      });
+      }).catch(() => console.error("Failed to mark message as read"));
     } else {
       let reaction: Reaction;
       if (msg.user.isBot) reaction = "angry";
@@ -187,7 +195,7 @@ export default class Ai {
       api("notes/reactions/create", {
         noteId: msg.id,
         reaction: reaction,
-      });
+      }).catch(() => console.error("Failed to react to note"));
     }
     if (msg.user.isBot || msg.user.id == this.account.id || !msg.text) return;
     await delay(config.delay);
@@ -195,9 +203,6 @@ export default class Ai {
     const regex = new RegExp(`(?:@${this.account.username}\\s)?\\/(.+)?`, "i");
     const r = msg.text.match(regex);
     if (r != null && r[1] != null) {
-      console.log(
-        `!${msg.user.name}(@${generateUserId(msg.user)}): ${msg.text}`
-      );
       const funcs = this.loadedModules.filter(assertProperty("onCommand"));
       let done = false;
       for (let i = 0; i < funcs.length; i++) {
@@ -205,6 +210,7 @@ export default class Ai {
         const res = await funcs[i].onCommand(msg, r[1].split(" "));
         if (res === true || typeof res === "object") done = true;
       }
+      console.log("Command processed", { handled: done });
       if (!done) msg.reply("command not found");
     } else {
       let res: ReturnType<NonNullable<IModule["onMention"]>>;
@@ -216,7 +222,7 @@ export default class Ai {
   }
 
   private onMessage(msg: any) {
-    this.onMention(new MessageLike(msg, true));
+    return this.onMention(new MessageLike(msg, true));
   }
 
   private onFollowed(user: User) {

@@ -26,22 +26,26 @@ export default class MessageLike {
     if (cw == null && text.length > config.cwStart) cw = "Too long result";
 
     await delay(config.delay);
-    if (this.isMessage) {
-      const obj = {
-        userId: this.user.id,
-        text: text,
-        ...meta,
-      };
-      return await (await api("messaging/messages/create", obj)).json();
-    } else {
-      const a = await api("notes/create", {
-        replyId: this.source.id,
-        text: text,
-        cw: cw,
-        visibility: this.source.visibility,
-        ...meta,
-      });
-      return await (await a).json();
+    try {
+      const response = this.isMessage
+        ? await api("messaging/messages/create", {
+            userId: this.user.id,
+            text,
+            ...meta,
+          })
+        : await api("notes/create", {
+            replyId: this.source.id,
+            text,
+            cw,
+            visibility: this.source.visibility,
+            ...meta,
+          });
+      return await response.json();
+    } catch {
+      // Most callers send replies without awaiting them. A rejected request or
+      // invalid JSON can otherwise print a server's echo of the message.
+      console.error("Failed to send reply");
+      return null;
     }
   }
 }

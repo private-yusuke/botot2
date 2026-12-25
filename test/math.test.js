@@ -84,6 +84,15 @@ test("reports invalid TeX and continues rendering later requests", async () => {
   assert.ok(await math.generateImage("tex", "x+1"));
 });
 
+test("invalid math variants fall back without logging command text", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const render = (variant) =>
+    math.generateImage("tex", `\\mmlToken{mi}[mathvariant="${variant}"]{x}`);
+  assert.deepEqual(await render("secret-variant"), await render("normal"));
+  assert.equal(warn.mock.callCount(), 0);
+  assert.notDeepEqual(await render("bold"), await render("normal"));
+});
+
 test("rejects unsuccessful Misskey uploads", async (t) => {
   t.mock.method(
     globalThis,

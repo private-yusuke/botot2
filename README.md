@@ -47,6 +47,10 @@ Each module can be either enabled or disabled by modifying `config.json`.
 
 Set `markovSpeaking.allowLearnCW` to `false` to skip learning from notes with a content warning, including empty warnings and warnings on embedded quotes or reply targets. This setting does not erase previously learned text.
 
+学習設定や公開範囲にかかわらず、通常ログと `DEBUG` ログには、投稿や DM の本文、CW の説明、コマンド引数を出力しません。`markovSpeaking.wordFilterLog` を有効にすると、該当した単語は伏せて、一致したことだけを記録します。
+
+Normal and `DEBUG` logs omit note and DM text, warning labels and command arguments for every visibility and learning setting. With `markovSpeaking.wordFilterLog` enabled, the bot reports a filter match without printing the matched word.
+
 `config.json`のその他の設定については、各モジュールのソースコードを参照してください。
 For other settings in `config.json`, please see the source codes of each module.
 

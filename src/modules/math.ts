@@ -55,10 +55,20 @@ export default class MathModule implements IModule {
           },
         ],
         postFilters: [
-          ({ data }) => {
+          ({ data, document }) => {
             // Static PNGs only need the selected content, without DOM events.
             for (const action of data.getList("maction"))
               action.parent.replaceChild(action.selected, action);
+            // Apply MathJax's fallback before its SVG renderer can print the
+            // user-supplied variant in a warning.
+            data.root.walkTree(({ attributes }) => {
+              const variant = attributes?.getExplicit("mathvariant");
+              if (
+                variant != null &&
+                !document.outputJax.font.getVariant(variant)
+              )
+                attributes.set("mathvariant", "normal");
+            });
           },
         ],
         formatError(_jax, error) {

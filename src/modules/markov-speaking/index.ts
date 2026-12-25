@@ -1,6 +1,6 @@
 import IModule from "../../module";
 import MessageLike from "../../message-like";
-import { Note, generateUserId, isOp, isBlocked, api } from "../../misskey";
+import { Note, isOp, isBlocked, api } from "../../misskey";
 import { IDatabase } from "./database";
 import createDatabase from "./databases";
 import config from "../../config";
@@ -48,6 +48,8 @@ export default class MarkovSpeakingModule implements IModule {
 
   public install() {
     this.markov = new MarkovJa();
+    // MeCab diagnostics may quote its input. Keep them off process.stderr.
+    this.markov.mecab.execOptions.stdio = "pipe";
     this.database = createDatabase(config.database.type, this.markov);
     this.database.load();
     this.filter = new WordFilter();
@@ -66,19 +68,19 @@ export default class MarkovSpeakingModule implements IModule {
         );
       }
       setInterval(async () => {
-        let text = "";
-        text += this.markov.generate(this.sentenceLength).join("\n");
-        const res = await api("notes/create", {
-          text: text,
-          visibility: config.visibility,
-        });
-        const json = (await res.json()) as { error?: unknown }; // Force convert to { error?: unknown }
-        if (json.error) {
-          console.error("An error occured while creating the interval post");
-          console.error(`content: ${text}`);
-          console.error(json.error);
-        } else {
-          console.log("Successfully posted on setInterval");
+        try {
+          const res = await api("notes/create", {
+            text: this.markov.generate(this.sentenceLength).join("\n"),
+            visibility: config.visibility,
+          });
+          const json = (await res.json()) as { error?: unknown };
+          if (res.ok && !json.error) {
+            console.log("Successfully created interval post");
+            return;
+          }
+          console.error(`Failed to create interval post (HTTP ${res.status})`);
+        } catch {
+          console.error("Failed to create interval post");
         }
       }, duration);
     }
@@ -105,11 +107,10 @@ export default class MarkovSpeakingModule implements IModule {
     this.database.updateSave();
     const bad = this.filter.isBad(note.text ?? "");
     if (!bad) this.learn(note);
-    console.log(
-      `${isBlocked(note.user) ? "><" : ""}${bad ? "B* " : ""}|${
-        note.user.name
-      }(${generateUserId(note.user)}): ${note.text}`
-    );
+    console.log("Timeline note", {
+      blocked: isBlocked(note.user),
+      filtered: bad,
+    });
   }
   public async onCommand(msg: MessageLike, cmd: string[]): Promise<boolean> {
     if (cmd[0] == "markov") {
@@ -143,11 +144,7 @@ export default class MarkovSpeakingModule implements IModule {
     // Timeline mentions and replies already go through onNote, including its filter.
     if (msg.isMessage) {
       this.learn(msg.source);
-      console.log(
-        `${isBlocked(msg.user) ? "><" : ""}*${msg.user.name}(@${generateUserId(
-          msg.user
-        )}): ${msg.text}`
-      );
+      console.log("Direct message", { blocked: isBlocked(msg.user) });
     }
     let speech: string;
     try {
@@ -156,13 +153,7 @@ export default class MarkovSpeakingModule implements IModule {
       speech = "...";
     }
     if (speech.trim() == "") speech = "...";
-    try {
-      msg.reply(speech);
-    } catch (e) {
-      console.error("ERROR! Couldn't reply!");
-      console.error(e);
-      return false;
-    }
+    msg.reply(speech);
     return true;
   }
   public info(): string {

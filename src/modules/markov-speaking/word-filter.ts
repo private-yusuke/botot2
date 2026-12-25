@@ -59,14 +59,15 @@ export default class WordFilter {
     if (!config.markovSpeaking.filtering) return false;
     try {
       await this.fetchDict();
-    } catch (e) {
+    } catch {
       console.error("Couldn't initialize the word filter.");
-      console.error(e);
     }
 
     if (process.env.DEBUG_NGFILTER) {
-      console.log(this.ngwordDict);
-      console.log(this.okwordDict);
+      console.debug("Word filter entries", {
+        blocked: this.ngwordDict.length,
+        allowed: this.okwordDict.length,
+      });
     }
     this.initialized = true;
     return true;
@@ -96,7 +97,8 @@ export default class WordFilter {
       for (const ngword of this.ngwordDict) {
         if (str.length - k < ngword.length) break;
         if (str.slice(k, k + ngword.length) == ngword) {
-          if (config.markovSpeaking.wordFilterLog) console.log(`*B: ${ngword}`);
+          if (config.markovSpeaking.wordFilterLog)
+            console.log("Word filter matched");
           return true;
         }
       }

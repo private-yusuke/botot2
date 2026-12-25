@@ -12,7 +12,7 @@
 		"fix": "npm run fix:eslint; npm run fix:prettier",
 		"fix:eslint": "eslint --fix .",
 		"fix:prettier": "prettier --write '**/*.{js,ts}'",
-		"test": "tsc"
+		"test": "npm run build && node --test"
 	},
 	"author": "",
 	"license": "MIT",

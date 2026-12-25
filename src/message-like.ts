@@ -1,27 +1,24 @@
-import { api, User } from "./misskey";
+import { api, Note, User } from "./misskey";
 import config from "./config";
 const delay = require("timeout-as-promise");
 
 export default class MessageLike {
-  private messageOrNote: any;
-  public isMessage: boolean;
+  constructor(
+    public readonly source: Note,
+    public readonly isMessage: boolean
+  ) {}
 
   public get id(): string {
-    return this.messageOrNote.id;
+    return this.source.id;
   }
   public get user(): User {
-    return this.messageOrNote.user;
+    return this.source.user;
   }
   public get text(): string {
-    return this.messageOrNote.text;
+    return this.source.text ?? "";
   }
-  public get replyId(): string {
-    return this.messageOrNote.replyId;
-  }
-
-  constructor(messageOrNote: any, isMessage: boolean) {
-    this.messageOrNote = messageOrNote;
-    this.isMessage = isMessage;
+  public get replyId(): string | null | undefined {
+    return this.source.replyId;
   }
 
   public async reply(text: string, cw?: string, meta?: any) {
@@ -38,10 +35,10 @@ export default class MessageLike {
       return await (await api("messaging/messages/create", obj)).json();
     } else {
       let a = await api("notes/create", {
-        replyId: this.messageOrNote.id,
+        replyId: this.source.id,
         text: text,
         cw: cw,
-        visibility: this.messageOrNote.visibility,
+        visibility: this.source.visibility,
         ...meta,
       });
       return await (await a).json();

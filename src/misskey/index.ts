@@ -1,6 +1,7 @@
 import Visibility from "./visibility";
 import Timeline from "./timeline";
 import User from "./user";
+import Note from "./note";
 import Reaction from "./reaction";
 import Channel from "./channel";
 import config from "../config";
@@ -61,6 +62,7 @@ export {
   Visibility,
   Timeline,
   User,
+  Note,
   Reaction,
   Channel,
   generateUserId,

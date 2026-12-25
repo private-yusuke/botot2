@@ -29,6 +29,7 @@ export type Config = {
   modules: string[];
   markovSpeaking: {
     allowLearn: boolean;
+    /** Learn notes with a content warning, including empty labels and warnings on quoted notes or reply targets. */
     allowLearnCW: boolean;
     allowLearnVisFollowers: boolean;
     /*

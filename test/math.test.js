@@ -9,9 +9,11 @@ math.install();
 
 for (const [format, expression] of [
   ["latex", "\\frac{1}{2}"],
+  ["tex", "\\ce{H2O}"],
+  ["tex", "\\require{mhchem}\\ce{H2O}"],
   ["AsciiMath", "sqrt(2)"],
 ]) {
-  test(`renders ${format} as a PNG and uploads it as a Misskey file`, async (t) => {
+  test(`renders ${format} ${expression} as a PNG and uploads it as a Misskey file`, async (t) => {
     config.headers = { "X-Test": "custom", "Content-Type": "application/json" };
     t.mock.method(globalThis, "fetch", async (url, init) => {
       const request = new globalThis.Request(url, init);

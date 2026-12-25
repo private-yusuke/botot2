@@ -9,7 +9,13 @@ math.install();
 
 for (const [format, expression] of [
   ["latex", "\\frac{1}{2}"],
+  ["tex", "a<b"],
+  ["tex", "\\begin{cases}1&x<0\\\\0&x\\ge0\\end{cases}"],
+  ["tex", "\\text{a<b > \"α\" \\& '日本語'}"],
   ["tex", "\\ce{H2O}"],
+  ["tex", "\\ce{A <=> B}"],
+  ["tex", "\\ce{A <- B}"],
+  ["tex", "\\ce{A <-> B}"],
   ["tex", "\\require{mhchem}\\ce{H2O}"],
   ["AsciiMath", "sqrt(2)"],
 ]) {
@@ -35,8 +41,46 @@ for (const [format, expression] of [
   });
 }
 
+test("keeps equation labels local to each render", async () => {
+  const render = () =>
+    math.generateImage("tex", "\\begin{equation}x\\label{q}\\end{equation}");
+  const first = await render();
+  assert.deepEqual(await render(), first);
+  assert.deepEqual(await Promise.all([render(), render()]), [first, first]);
+
+  const duplicate =
+    "\\begin{align}x&=1\\tag{1}\\label{q}\\\\y&=2\\tag{2}\\label{q}\\end{align}";
+  await assert.rejects(
+    math.generateImage("tex", duplicate),
+    /multiply defined/
+  );
+});
+
+test("scopes TeX macros to their group and request", async () => {
+  const pi = await math.generateImage("tex", "\\pi");
+  const grouped = "\\def\\pi{x}\\begingroup\\def\\pi{y}\\pi\\endgroup\\pi";
+  assert.deepEqual(
+    await math.generateImage("tex", grouped),
+    await math.generateImage("tex", "yx")
+  );
+  assert.deepEqual(await math.generateImage("tex", "\\pi"), pi);
+});
+
+for (const expression of ["\\toggle{x}{y}\\endtoggle", "\\mathtip{x}{y}"]) {
+  test(`renders the visible part of ${expression}`, async () => {
+    assert.deepEqual(
+      await math.generateImage("tex", expression),
+      await math.generateImage("tex", "x")
+    );
+  });
+}
+
 test("reports invalid TeX and continues rendering later requests", async () => {
   await assert.rejects(math.generateImage("tex", "\\sqrt{"), /brace/);
+  await assert.rejects(
+    math.generateImage("tex", "\\begingroupSandbox\\sqrt{"),
+    /brace/
+  );
   assert.ok(await math.generateImage("tex", "x+1"));
 });
 

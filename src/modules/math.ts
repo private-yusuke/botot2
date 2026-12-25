@@ -35,6 +35,7 @@ export default class MathModule implements IModule {
       loader: {
         load: [
           "input/tex",
+          "[tex]/begingroup",
           "input/asciimath",
           "output/svg",
           "adaptors/liteDOM",
@@ -42,6 +43,24 @@ export default class MathModule implements IModule {
         ],
       },
       tex: {
+        packages: { "[+]": ["begingroup"] },
+        preFilters: [
+          ({ data }) => {
+            // Reset inside MathJax's queue so concurrent requests stay isolated.
+            data.tags.reset();
+            const groups = data.packageData.get("begingroup").stack;
+            groups.sandbox();
+            // Keep the sandbox as the base even if parsing fails.
+            groups.finish();
+          },
+        ],
+        postFilters: [
+          ({ data }) => {
+            // Static PNGs only need the selected content, without DOM events.
+            for (const action of data.getList("maction"))
+              action.parent.replaceChild(action.selected, action);
+          },
+        ],
         formatError(_jax, error) {
           throw new Error(error.message);
         },
@@ -66,7 +85,7 @@ export default class MathModule implements IModule {
       throw new Error("Invalid or oversized formula");
     adaptor.setAttribute(svg, "width", String(width));
     adaptor.setAttribute(svg, "height", String(height));
-    const image = await renderAsync(adaptor.outerHTML(svg));
+    const image = await renderAsync(adaptor.serializeXML(svg));
     return image.asPng();
   }
   async uploadRendered(type: string, formula: string) {

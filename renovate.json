@@ -4,6 +4,11 @@
   "timezone": "Asia/Tokyo",
   "packageRules": [
     {
+      "description": "Keep TypeScript on 5.x until the Moment imports work with TS 6 and typescript-eslint supports TS 7 (currently requires <6.1.0).",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.0.0"
+    },
+    {
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,

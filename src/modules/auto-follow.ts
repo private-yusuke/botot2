@@ -19,11 +19,11 @@ export default class AutoFollowModule implements IModule {
       });
       const json = (await res.json()) as { error?: unknown }; // Force convert to { error?: unknown }
       if (json.error)
-        console.log(`Following ${user.name}(@${user.username}): ${json.error}`);
-      else console.log(`Followed user ${user.name}(@${user.username})`);
+        console.error(`Failed to follow user (HTTP ${res.status})`);
+      else console.log("Followed user");
       return true;
     } catch {
-      console.error(`Failed to follow ${user.name}(@${user.username})`);
+      console.error("Failed to follow user");
       return false;
     }
   }

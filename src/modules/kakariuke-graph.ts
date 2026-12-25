@@ -1,8 +1,7 @@
+import { execFile } from "node:child_process";
 import IModule from "../module";
 import MessageLike from "../message-like";
 import { upload } from "../misskey";
-const Cabocha = require("node-cabocha");
-const cabocha = new Cabocha();
 const graphviz = require("graphviz");
 
 export default class KakariukeGraphModule implements IModule {
@@ -17,12 +16,29 @@ export default class KakariukeGraphModule implements IModule {
 
   public install() {}
 
-  cabochaParsePromise(sentence: string): Promise<any> {
-    return new Promise((resolve) => {
-      cabocha.parse(sentence, (result) => {
-        resolve(result);
+  private async parseSentence(sentence: string) {
+    // node-cabocha logs raw execFile errors, which can include the input.
+    const output = await new Promise<string>((resolve, reject) => {
+      const fail = () => reject(new Error("CaboCha analysis failed"));
+      const child = execFile("cabocha", ["-f1"], (error, stdout) => {
+        if (error) fail();
+        else resolve(stdout);
       });
+      child.stdin?.on("error", fail);
+      child.stdin?.end(sentence + "\n");
     });
+    // In CaboCha's lattice format, each header gives the target chunk and
+    // each following token line starts with its surface form.
+    const chunks: { target: number; text: string }[] = [];
+    for (const line of output.split(/\r?\n/)) {
+      if (line === "EOS") break;
+      const header = line.match(/^\* \d+ (-?\d+)[A-Z] /);
+      if (header) chunks.push({ target: Number(header[1]), text: "" });
+      else if (chunks.length)
+        chunks[chunks.length - 1].text += line.split("\t", 1)[0];
+    }
+    if (!chunks.length) throw new Error("No CaboCha chunks");
+    return chunks;
   }
   graphvizOutputPromise(graph: any, type: string): Promise<Buffer> {
     return new Promise((resolve, reject) => {
@@ -43,19 +59,19 @@ export default class KakariukeGraphModule implements IModule {
         msg.reply("Usage: /kakariuke <sentence>");
       } else {
         const sentence = cmd.slice(1).join("");
-        const cabochaed = await this.cabochaParsePromise(sentence);
+        const chunks = await this.parseSentence(sentence);
         const graph = graphviz.digraph("G");
-        if (cabochaed["depRels"].length > 1) {
-          cabochaed["depRels"].forEach((chunk, index) => {
-            if (chunk[0] != -1) {
-              graph.addNode(`${chunk[1]}${index}`, { label: chunk[1] });
-              const out = cabochaed["depRels"][chunk[0]][1];
-              graph.addNode(`${out}${chunk[0]}`, { label: out });
-              graph.addEdge(`${chunk[1]}${index}`, `${out}${chunk[0]}`);
+        if (chunks.length > 1) {
+          chunks.forEach(({ target, text }, index) => {
+            if (target !== -1) {
+              graph.addNode(`${text}${index}`, { label: text });
+              const out = chunks[target].text;
+              graph.addNode(`${out}${target}`, { label: out });
+              graph.addEdge(`${text}${index}`, `${out}${target}`);
             }
           });
         } else {
-          const node = cabochaed["depRels"][0][1];
+          const node = chunks[0].text;
           graph.addNode(node);
           graph.addEdge(node, node);
         }

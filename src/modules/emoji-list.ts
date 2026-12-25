@@ -17,7 +17,7 @@ export default class EmojiListModule implements IModule {
     api("meta")
       .then((meta) => meta.json())
       .then((json) => (this.meta = json))
-      .catch((err) => console.error(err));
+      .catch(() => console.error("Failed to load emoji list"));
   }
 
   public async onCommand(msg: MessageLike, cmd: string[]): Promise<boolean> {

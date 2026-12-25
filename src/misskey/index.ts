@@ -5,7 +5,6 @@ import Note from "./note";
 import Reaction from "./reaction";
 import Channel from "./channel";
 import config from "../config";
-import * as request from "request-promise-native";
 
 function generateUserId(user: User): string {
   let res: string = user.username;
@@ -40,22 +39,27 @@ function api(endpoint: string, body?: any) {
   });
 }
 
-async function upload(file: Buffer, meta?: any) {
-  const url = `${config.apiURL}/drive/files/create`;
-
-  const res = await request.post({
-    url: url,
-    formData: {
-      i: config.i,
-      file: {
-        value: file,
-        options: meta,
-      },
-    },
-    json: true,
-    headers: config.headers,
+async function upload(
+  file: Buffer,
+  meta: { filename: string; contentType: string }
+) {
+  const body = new FormData();
+  body.set("i", config.i);
+  body.set(
+    "file",
+    new Blob([new Uint8Array(file)], { type: meta.contentType }),
+    meta.filename
+  );
+  // Let fetch supply the multipart boundary, even with custom API headers.
+  const headers = new Headers(config.headers);
+  headers.delete("Content-Type");
+  const res = await fetch(`${config.apiURL}/drive/files/create`, {
+    method: "POST",
+    headers,
+    body,
   });
-  return res;
+  if (!res.ok) throw new Error(`Misskey upload failed (HTTP ${res.status})`);
+  return (await res.json()) as { id: string };
 }
 
 export {

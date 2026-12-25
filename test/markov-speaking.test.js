@@ -1,11 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
-// Never load the operator's config, database or MeCab during a test.
-const config = structuredClone(require("../config-sample.json"));
-require.cache[require.resolve("../built/config")] = {
-  exports: { default: config },
-};
+const config = require("./config");
 const MarkovSpeaking = require("../built/modules/markov-speaking").default;
 const MessageLike = require("../built/message-like").default;
 

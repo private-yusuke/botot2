@@ -12,14 +12,14 @@ A chatbot that works on Misskey instances.
 
 ## Install
 
-> You need to have MeCab and CaboCha installed on your computer.
+> Install Node.js 22.18+ (22.x) or 24+, MeCab and CaboCha before building.
 
 1. `$ git clone https://github.com/private-yusuke/botot2`
 2. `$ cp config-sample.json config.json`
 3. `$ mkdir db`
 4. `$ nano config.json`
    - replace `i` with your token
-5. `$ npm install`
+5. `$ npm ci`
 6. `$ npm run build`
 7. `$ npm start`
    - You can use `forever start --killSignal=SIGINT built/` instead.
@@ -42,6 +42,10 @@ A chatbot that works on Misskey instances.
 
 各モジュールは`config.json`でオンオフの設定ができます。
 Each module can be either enabled or disabled by modifying `config.json`.
+
+`markovSpeaking.allowLearnCW` を `false` にすると、CW の説明が空の投稿や、引用元・返信先に CW がある投稿も学習しません。すでに学習した内容は削除されません。
+
+Set `markovSpeaking.allowLearnCW` to `false` to skip learning from notes with a content warning, including empty warnings and warnings on embedded quotes or reply targets. This setting does not erase previously learned text.
 
 `config.json`のその他の設定については、各モジュールのソースコードを参照してください。
 For other settings in `config.json`, please see the source codes of each module.

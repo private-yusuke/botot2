@@ -9,7 +9,7 @@ export default class SushiModule implements IModule {
 
   public onMention(msg: MessageLike) {
     if (!msg.text) return false;
-    let m = msg.text.match(/(お)?(すし|寿司)(にぎ|握)(って|れ|にぎ|り|ろ)/);
+    const m = msg.text.match(/(お)?(すし|寿司)(にぎ|握)(って|れ|にぎ|り|ろ)/);
     if (m) {
       const emojiarr = [
         this.randomEmoji(),

@@ -27,14 +27,14 @@ export default class MessageLike {
 
     await delay(config.delay);
     if (this.isMessage) {
-      let obj = {
+      const obj = {
         userId: this.user.id,
         text: text,
         ...meta,
       };
       return await (await api("messaging/messages/create", obj)).json();
     } else {
-      let a = await api("notes/create", {
+      const a = await api("notes/create", {
         replyId: this.source.id,
         text: text,
         cw: cw,

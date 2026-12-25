@@ -85,23 +85,6 @@ config.streamURL = `${config.wsURL}/streaming?${wsParams.toString()}`;
 config.version = meta.version;
 config.revision = meta.revision;
 
-function getTimelineURL(config: Config) {
-  switch (config.timeline) {
-    case "home":
-      return `${config.wsURL}/?i=${config.i}`;
-    case "local":
-      return `${config.wsURL}/local-timeline?i=${config.i}`;
-    case "social":
-    case "hybrid":
-      return `${config.wsURL}/hybrid-timeline?i=${config.i}`;
-    case "global":
-      return `${config.wsURL}/global-timeline?i=${config.i}`;
-    default:
-      console.warn("Timeline not specified correctly, using home...");
-      return `${config.wsURL}/?i=${config.i}`;
-  }
-}
-
 function getProperTimelineProperty(config: Config): Misskey.Channel {
   switch (config.timeline) {
     case "home":

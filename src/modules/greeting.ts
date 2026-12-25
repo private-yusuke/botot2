@@ -9,7 +9,7 @@ export default class GreetingModule implements IModule {
 
   public onMention(msg: MessageLike) {
     if (!msg.text) return false;
-    let m = msg.text.match(/(おはよう|こんにちは|こんばんは|おやすみ)/);
+    const m = msg.text.match(/(おはよう|こんにちは|こんばんは|おやすみ)/);
     if (m) {
       msg.reply(`${m[1]}〜!`);
       return true;

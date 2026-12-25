@@ -2,9 +2,7 @@ import { IDatabase } from "../database";
 import * as moment from "moment";
 import * as fs from "fs";
 import config from "../../../config";
-import Ai from "../../../ai";
 import { api } from "../../../misskey";
-const MarkovJa = require("markov-ja");
 
 export default class OnlyOneDatabase implements IDatabase {
   public readonly markov: any;
@@ -17,7 +15,7 @@ export default class OnlyOneDatabase implements IDatabase {
   load() {
     try {
       this.markov.loadDatabase(fs.readFileSync(config.database.path), "utf-8");
-    } catch (e) {
+    } catch {
       this.markov.loadDatabase("{}");
     }
   }
@@ -34,7 +32,7 @@ export default class OnlyOneDatabase implements IDatabase {
           `database is too big. max = ${config.database.maxSize} <= size = ${size}.`
         );
         console.log("renaming the database file.");
-        let res = await api("notes/create", {
+        const res = await api("notes/create", {
           text: `【Information】\n\`\`\`\nデータベースが所定の大きさ(${config.database.maxSize}bytes)以上になったので、データベースが初期化されました。\nmax = ${config.database.maxSize} <= size = ${size}\n\`\`\``,
           visibility: config.visibility,
         });
@@ -44,13 +42,13 @@ export default class OnlyOneDatabase implements IDatabase {
           `${config.database.path}-${moment().unix()}.json`
         );
         // this.markov.loadDatabase("{}")
-        let oldTriplets: { [key: string]: number } = JSON.parse(
+        const oldTriplets: { [key: string]: number } = JSON.parse(
           this.markov.exportDatabase()
         );
-        let newTriplets: { [key: string]: number } = {};
+        const newTriplets: { [key: string]: number } = {};
         for (const key of Object.keys(oldTriplets)) {
-          let value = oldTriplets[key];
-          let newValue = Math.floor(value * config.database.attenuationRate);
+          const value = oldTriplets[key];
+          const newValue = Math.floor(value * config.database.attenuationRate);
           if (newValue > 0) newTriplets[key] = newValue;
         }
         console.debug(JSON.stringify(newTriplets));

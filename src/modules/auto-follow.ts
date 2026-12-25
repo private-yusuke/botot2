@@ -22,7 +22,7 @@ export default class AutoFollowModule implements IModule {
         console.log(`Following ${user.name}(@${user.username}): ${json.error}`);
       else console.log(`Followed user ${user.name}(@${user.username})`);
       return true;
-    } catch (e) {
+    } catch {
       console.error(`Failed to follow ${user.name}(@${user.username})`);
       return false;
     }

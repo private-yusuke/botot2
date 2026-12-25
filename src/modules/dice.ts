@@ -1,6 +1,5 @@
 import IModule from "../module";
 import MessageLike from "../message-like";
-import Ai from "../ai";
 import config from "../config";
 
 export default class DiceModule implements IModule {
@@ -20,7 +19,7 @@ export default class DiceModule implements IModule {
       if (cmd.length < 3) {
         msg.reply("Usage: /dice <amount> <max>");
       } else {
-        let amount = Number(cmd[1]),
+        const amount = Number(cmd[1]),
           m = Number(cmd[2]);
         if (
           isNaN(amount) ||
@@ -34,7 +33,7 @@ export default class DiceModule implements IModule {
           );
           return true;
         }
-        let res: number[] = [];
+        const res: number[] = [];
         for (let i = 0; i < amount; i++) {
           res.push(Math.ceil(Math.random() * m));
         }

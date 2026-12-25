@@ -40,8 +40,8 @@ export default class MarkovSpeakingModule implements IModule {
       return Math.floor(Math.random() * Math.floor(max));
     }
     if (config.sentenceLengthRange) {
-      let l = config.sentenceLengthRange.start;
-      let r = config.sentenceLengthRange.end;
+      const l = config.sentenceLengthRange.start;
+      const r = config.sentenceLengthRange.end;
       return getRandomInt(r - l + 1) + l;
     } else return 1;
   }
@@ -54,7 +54,7 @@ export default class MarkovSpeakingModule implements IModule {
     this.filter.init();
 
     if (config.intervalPost) {
-      let duration = moment
+      const duration = moment
         .duration(
           config.intervalPostDuration.value,
           config.intervalPostDuration.unit
@@ -68,7 +68,7 @@ export default class MarkovSpeakingModule implements IModule {
       setInterval(async () => {
         let text = "";
         text += this.markov.generate(this.sentenceLength).join("\n");
-        let res = await api("notes/create", {
+        const res = await api("notes/create", {
           text: text,
           visibility: config.visibility,
         });
@@ -152,7 +152,7 @@ export default class MarkovSpeakingModule implements IModule {
     let speech: string;
     try {
       speech = this.markov.generate(this.sentenceLength).join("\n");
-    } catch (e) {
+    } catch {
       speech = "...";
     }
     if (speech.trim() == "") speech = "...";
@@ -166,7 +166,7 @@ export default class MarkovSpeakingModule implements IModule {
     return true;
   }
   public info(): string {
-    let res: string = `Database: ${
+    const res: string = `Database: ${
       config.database.type
     }, ${this.database.size()} / ${config.database.maxSize} (${
       (this.database.size() / config.database.maxSize) * 100

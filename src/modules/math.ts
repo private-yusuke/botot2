@@ -70,10 +70,10 @@ export default class MathModule implements IModule {
     return image.asPng();
   }
   async uploadRendered(type: string, formula: string) {
-    let image = await this.generateImage(type, formula);
+    const image = await this.generateImage(type, formula);
     if (!image) return null;
 
-    let imageRes = await upload(image, {
+    const imageRes = await upload(image, {
       filename: "rendered.png",
       contentType: "image/png",
     });
@@ -95,12 +95,12 @@ export default class MathModule implements IModule {
             "```\n" + asciimathToLaTeX(cmd.slice(2).join(" ")) + "\n```"
           );
           break;
-        case "render":
+        case "render": {
           let file;
           try {
             file = await this.uploadRendered(cmd[2], cmd.slice(3).join(" "));
           } catch (e) {
-            msg.reply(`Couldn\'t process the input;\n${e}`, "error!");
+            msg.reply(`Couldn't process the input;\n${e}`, "error!");
             return true;
           }
 
@@ -113,6 +113,7 @@ export default class MathModule implements IModule {
               fileIds: [file.id],
             });
           break;
+        }
         default:
           msg.reply("math: /math <atol, render>");
           break;
